@@ -4,11 +4,11 @@ Update this file after every meaningful implementation change.
 
 ## Current Phase
 
-Server side is complete and committed. Beginning the client feature build.
+Server side complete and committed. Client data layer (queries, mutations, util) in place; tickets feature components remain.
 
 ## Current Goal
 
-**Unit 7 — Client: mutation hooks + users query.**
+**Unit 8 — Client: `TicketsTable` + `StatusBadge` + `PriorityBadge`.**
 
 ## Build Order
 
@@ -20,7 +20,7 @@ Each unit is one verifiable PR-sized change. Do not start the next unit until th
 4. ~~Server: auto-reopen command + schedule.~~
 5. ~~Server: feature tests.~~
 6. ~~Server: seeders.~~
-7. **Client: mutation hooks + users query.** `useCreateTicket`, `useUpdateTicket`, `useChangeStatus`, `useAssign` in `tickets.queries.ts`; `users.queries.ts` with `useUsers` for the assignee dropdown.
+7. ~~Client: mutation hooks + users query.~~
 8. **Client: `TicketsTable` + `StatusBadge` + `PriorityBadge`.** Table column set (Title, Status, Priority, Assignee, Created). Sortable: Created, Priority. Row click opens the edit dialog. Badges using the semantic tokens.
 9. **Client: `TicketFilters`.** Three selects (status / priority / assignee) above the table. Each select drives a URL search param via `useNavigate`. Selecting "Any" clears that param.
 10. **Client: `TicketDialog`.** Single dialog reused for create + edit. Fields: title, description, priority, assignee, status (edit only). Client-side warning when status is `closed` and assignee is empty. Submits a create or update mutation; surfaces server 422s via toast.
@@ -38,6 +38,7 @@ Each unit is one verifiable PR-sized change. Do not start the next unit until th
 - **Unit 5 — Server: auto-reopen command + scheduler.** `app/Console/Commands/ReopenStaleHighPriorityTickets.php` (`tickets:reopen-stale`) delegates to `TicketService::reopenStaleHighPriority`, reports the count, returns `Command::SUCCESS`. Registered in `app/Console/Kernel.php` to run hourly. Manual run against a seeded stale ticket flipped `in_progress` → `open` as expected.
 - **Unit 6 — Server: feature tests.** `tests/Feature/TicketApiTest.php` (8 tests) covers create, filter (status + priority), close-while-unassigned (422), close-while-assigned (200), assign, sort-by-priority ordering, the auto-reopen artisan command, and invalid-priority validation. `phpunit.xml` runs tests against SQLite in-memory for speed (the production stack still uses SQL Server). Trade-off noted in the README. Fixed a subtle bug: `Ticket::create` only returns the columns you set, so the JSON response was missing `status`/`description` defaults — service now calls `->refresh()->load('assignee')` so the response shape is complete.
 - **Unit 6.5 — Seeders.** `database/factories/TicketFactory.php` with a `staleHighPriority()` state that backdates `updated_at` by 50 hours. `TicketSeeder` seeds 15 random tickets plus one deliberately stale high-priority titled "Stale fire — auto-reopen demo" so the auto-reopen command has a target on a fresh DB. Wired into `DatabaseSeeder`.
+- **Unit 7 — Client: mutation hooks + users query.** New `src/lib/http.utils.ts` — `requestJson` centralizes fetch + JSON parsing + Laravel-style error message extraction; throws a typed `HttpError`. `features/tickets/tickets.queries.ts` exports `ticketsEndpoints` (object of API paths), `ticketsKeys` (factory: `all` / `lists()` / `list(search)`), the list `queryOptions`, and mutation hooks `useCreateTicket` / `useUpdateTicket` / `useChangeStatus` / `useAssign`. Each mutation hits the endpoint via `requestJson`, parses the response through `TicketSchema` (DTO → camelCase), and invalidates `ticketsKeys.all` on success. `features/users/users.queries.ts` mirrors the same shape with `usersEndpoints`, `usersKeys`, and a `useUsers` hook (5-min stale time — the assignee list barely changes). New client conventions captured in `code-standards.md` § Data Layer.
 
 ## In Progress
 
@@ -45,7 +46,7 @@ Each unit is one verifiable PR-sized change. Do not start the next unit until th
 
 ## Next Up
 
-- Unit 7 — Client: mutation hooks + users query.
+- Unit 8 — Client: `TicketsTable` + `StatusBadge` + `PriorityBadge`.
 
 ## Open Questions / Deferred
 
@@ -69,6 +70,8 @@ Each unit is one verifiable PR-sized change. Do not start the next unit until th
 - **TanStack Router for URL state.** Five typed search params (`status`, `priority`, `user_id`, `sort`, `dir`) need validation + typed access on both the loader and component side. Hand-rolling `URLSearchParams` would cost more than the router does.
 - **Zod (v4) for wire-shape validation + DTO → domain transforms.** A single schema gives parsing, coercion, and a typed camelCase domain shape that components consume. Wire format stays snake_case so the API contract is conventional Laravel.
 - **React Compiler enabled** via `@vitejs/plugin-react` + `babel-plugin-react-compiler`. Auto-memoization removes the need for manual `useMemo` / `useCallback`.
+- **Shared HTTP helper in `src/lib/http.utils.ts`.** Centralizes fetch + JSON parsing + Laravel error-message extraction. Throws `HttpError` (typed status + message). Feature queries wrap it with Zod for runtime validation. Avoids `fetch` boilerplate scattered across hooks.
+- **Endpoint constants + query-key factories per feature.** `<feature>Endpoints` and `<feature>Keys` exported from each feature's queries file. Pays back the moment a route or key needs to change — one edit instead of grep-and-replace.
 
 ## Session Notes
 

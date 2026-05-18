@@ -16,6 +16,7 @@ Readable, self-explanatory code wins over clever abstractions. Every line must b
 - **No single-letter variables.** Loop indices are `index`, callback args take meaningful names (`ticket`, `user`, `event`, `error`). One extra word is cheap; grepping for `t` is not.
 - **Common industry terms over invented ones**: `Dto` for API wire shapes, plain noun (`Ticket`, `User`) for the domain shape. No `Wire`, `Raw`, `Outer`, `Inner`.
 - **Files**: kebab-case with a `.layer` suffix for non-component files (`tickets.types.ts`, `tickets.queries.ts`); PascalCase for component files (`TicketsTable.tsx`).
+- **Utility / helper modules**: use the `*.utils.ts` suffix (`http.utils.ts`, `format.utils.ts`). The suffix signals "stateless helpers" from the file tree alone. The third-party shadcn `src/lib/utils.ts` keeps its name (`cn` helper).
 - **API paths**: lowercase, plural nouns. `/api/tickets`, `/api/users`.
 - **Type names describe the thing, not the layer**: `Ticket`, `TicketsPage`, `TicketsSearch` — not `TicketDTO`, `ITicket`, `TicketModel`.
 
@@ -34,6 +35,13 @@ Readable, self-explanatory code wins over clever abstractions. Every line must b
 - React Compiler is enabled and handles memoization. Do not write `useMemo` / `useCallback` defensively.
 - List data goes through TanStack Query; components consume `ticketsQueryOptions(search)` via `useQuery`.
 - Loading and error states are handled at the component closest to the data, not pushed to the page root.
+
+## Data Layer (client)
+
+- **No raw `fetch` in hooks or components.** Use `requestJson` from `src/lib/http.utils.ts`. It centralizes JSON parsing, error-message extraction (reads `body.message` from Laravel 422 responses), and throws a typed `HttpError`. Feature queries wrap it with their Zod schema for runtime validation.
+- **API endpoints are constants, not magic strings.** Each feature exports an `<feature>Endpoints` object (`ticketsEndpoints.update(id)`, `usersEndpoints.list`). Components and hooks reference the constant — never inline the URL.
+- **Query keys come from a factory, not inline tuples.** Each feature exports `<feature>Keys` with `all`, `lists()`, `list(params)`, `detail(id)` shapes (TanStack Query convention). Invalidation uses `queryClient.invalidateQueries({ queryKey: ticketsKeys.all })`; `useQuery` reads from `ticketsKeys.list(search)`. This keeps invalidation scopes explicit and prevents the "I edited the key in one place but not the other" bug.
+- **Mutation hooks invalidate, they don't reach into the cache.** After a successful mutation, call the feature's invalidator (`useInvalidateTickets`) and let TanStack Query refetch. Optimistic updates are opt-in for specific hot paths, not the default.
 
 ## Laravel (server)
 
