@@ -19,7 +19,7 @@ export function NotFound() {
           nativeButton={false}
           render={<Link to="/" search={TICKETS_SEARCH_DEFAULTS} />}
         >
-          Back to transactions
+          Back to tickets
         </Button>
       </div>
     </main>

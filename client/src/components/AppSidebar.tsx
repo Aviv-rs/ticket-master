@@ -13,8 +13,8 @@ import { BrandMark, BrandWordmark } from "@/components/Brand";
 
 const NAV_ITEMS = [
   {
-    id: "transactions",
-    label: "Transactions",
+    id: "tickets",
+    label: "Tickets",
     icon: ArrowLeftRight,
     href: "/",
   },

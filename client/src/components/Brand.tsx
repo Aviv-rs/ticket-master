@@ -15,7 +15,7 @@ export function BrandWordmark({ className }: { className?: string }) {
         className,
       )}
     >
-      crypt<span className="text-primary">.io</span>
+      Ticket<span className="text-primary">Master</span>
     </span>
   );
 }
