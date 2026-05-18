@@ -9,20 +9,22 @@ use Illuminate\Database\Eloquent\Collection;
 class TicketService
 {
     private const SORTABLE_COLUMNS = ['created_at', 'priority'];
+
     private const SORT_DIRECTIONS = ['asc', 'desc'];
+
     private const STALE_HIGH_PRIORITY_HOURS = 48;
 
     public function query(array $filters, string $sort, string $direction): Collection
     {
         $query = Ticket::with('assignee');
 
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
-        if (!empty($filters['priority'])) {
+        if (! empty($filters['priority'])) {
             $query->where('priority', $filters['priority']);
         }
-        if (!empty($filters['user_id'])) {
+        if (! empty($filters['user_id'])) {
             $query->where('assigned_user_id', $filters['user_id']);
         }
 
@@ -31,7 +33,8 @@ class TicketService
 
         if ($sort === 'priority') {
             $query->orderByRaw(
-                "CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END {$direction}"
+                "CASE priority WHEN ? THEN 1 WHEN ? THEN 2 ELSE 3 END {$direction}",
+                [Ticket::PRIORITY_HIGH, Ticket::PRIORITY_MEDIUM],
             );
         } else {
             $query->orderBy('created_at', $direction);
@@ -48,6 +51,7 @@ class TicketService
     public function update(Ticket $ticket, array $data): Ticket
     {
         $ticket->update($data);
+
         return $ticket->load('assignee');
     }
 
@@ -58,12 +62,14 @@ class TicketService
         }
 
         $ticket->update(['status' => $newStatus]);
+
         return $ticket->load('assignee');
     }
 
     public function assign(Ticket $ticket, int $userId): Ticket
     {
         $ticket->update(['assigned_user_id' => $userId]);
+
         return $ticket->load('assignee');
     }
 

@@ -4,12 +4,14 @@ A small ticket-management system: a Laravel API backed by SQL Server, a React SP
 
 ## Stack
 
+
 | Layer    | Technology                                                       |
 | -------- | ---------------------------------------------------------------- |
-| Backend  | PHP 8.2, Laravel 10                                              |
+| Backend  | PHP 8.3, Laravel 10                                              |
 | Database | SQL Server 2022 (Docker)                                         |
 | Frontend | React 19, Vite, TypeScript, TanStack Router + Query, Tailwind v4 |
 | Tests    | PHPUnit (feature tests), SQLite in-memory                        |
+
 
 ## Prerequisites
 
@@ -59,7 +61,7 @@ npm run dev
 ├── docker-compose.yml        # mssql + Laravel API
 ├── context/                  # spec-driven workflow docs
 ├── server/
-│   ├── Dockerfile            # php:8.2-cli + msodbcsql18 + pdo_sqlsrv
+│   ├── Dockerfile            # php:8.3-cli + msodbcsql18 + pdo_sqlsrv
 │   ├── app/Models            # User, Ticket
 │   ├── app/Http/Controllers  # TicketController, UserController
 │   ├── app/Services          # TicketService (business rules)
@@ -86,8 +88,59 @@ docker compose exec app php artisan schedule:work           # run scheduler in d
 docker compose exec app php artisan migrate:fresh --seed    # reset DB
 ```
 
-## Sections to expand as the build lands
+## Auto-reopen rule
 
-- Part B — `getOpenTickets()` refactor write-up
-- Complex query callout
-- AWS deployment notes
+High-priority tickets untouched for 48h flip back to `open`. The schedule is registered in `app/Console/Kernel.php` (`tickets:reopen-stale` → hourly).
+
+To verify it: the seeder includes a deliberately stale high-priority ticket. Run the command manually and the count printed is the rows it flipped:
+
+```sh
+docker compose exec app php artisan tickets:reopen-stale
+```
+
+In production this is invoked by a platform scheduler (system cron / EventBridge / k8s CronJob) hitting `php artisan schedule:run` every minute, not a long-running container.
+
+## Part B - `getOpenTickets()` refactor write-up
+
+This code was asked to be refactored:
+
+```php
+public function getOpenTickets()
+{
+    $tickets = DB::select("SELECT * FROM tickets WHERE status = 'open'");
+    return $tickets;
+}
+```
+
+The refactored version + explanation:
+
+```php
+public function getOpenTickets($pageSize, $nextId)
+{
+    return Ticket::with('assignee')
+        ->where('status', Ticket::STATUS_OPEN)
+        ->where('id', '>', $nextId)
+        ->orderBy('id')
+        ->limit($pageSize)
+        ->get();
+}
+```
+
+Changed according to best practices:
+
+1. Used eloquent model using the ::with method, gives us prepared statements
+  and a single db query for getting the asignee relation for free. (instead of joining/  
+   making a query loop, eloquent selects the tickets then does select  from users where  
+   id IN (...ticket user ids))
+2. Used orderBy id desc, which will show the user the most up-to-date tickets first
+  (could also used date, but would still need id to keep stable)
+3. Cursor based pagination - in case the row count grows, we need to keep our query
+  lightweight and fast for our users, cursor based pagination is immune to db growth,
+   unlike limit/offset pagination (allthough does have its trade offs if we want specific
+   pages).
+4. Used a constant for the open status instead of magic string - hard coded strings,
+  could lead to typos and potential bugs.  
+
+5. Optional*: select explicitly needed columns from the entity (e.g: id, title, description, status, assignee..) instead  
+of taking all of them.
+
