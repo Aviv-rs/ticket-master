@@ -14,7 +14,7 @@ A small ticket-management system: a Laravel API backed by SQL Server, a React SP
 ## Prerequisites
 
 - Docker + Docker Compose
-- Node.js 20+ and npm (for the client)
+- Bun ≥ 1.3 (for the client)
 
 ## Run
 
@@ -34,11 +34,19 @@ The API listens on `http://localhost:8000`.
 
 ```sh
 cd client
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 The client serves on `http://localhost:5173` and proxies `/api/*` to the backend.
+
+**Don't have Bun?** Install in one line (`curl -fsSL https://bun.sh/install | bash`), or fall back to npm — the scripts are npm-compatible:
+
+```sh
+cd client
+npm install
+npm run dev
+```
 
 ## Database Connection Note
 
