@@ -7,6 +7,21 @@ export const PrioritySchema = z.enum(["low", "medium", "high"]);
 export type Status = z.infer<typeof StatusSchema>;
 export type Priority = z.infer<typeof PrioritySchema>;
 
+export const STATUSES: readonly Status[] = StatusSchema.options;
+export const PRIORITIES: readonly Priority[] = PrioritySchema.options;
+
+export const STATUS_LABEL: Record<Status, string> = {
+  open: "Open",
+  in_progress: "In progress",
+  closed: "Closed",
+};
+
+export const PRIORITY_LABEL: Record<Priority, string> = {
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+};
+
 const TicketDtoSchema = z.object({
   id: z.number(),
   title: z.string(),
@@ -44,9 +59,9 @@ export const TicketsSearchSchema = z.object({
   dir: SortDirSchema,
 });
 
-export type TicketsSearch = z.infer<typeof TicketsSearchSchema>;
+export type TicketsSearchParams = z.infer<typeof TicketsSearchSchema>;
 
-export const TICKETS_SEARCH_DEFAULTS: TicketsSearch = {
+export const TICKETS_SEARCH_DEFAULTS: TicketsSearchParams = {
   status: undefined,
   priority: undefined,
   user_id: undefined,
@@ -56,7 +71,7 @@ export const TICKETS_SEARCH_DEFAULTS: TicketsSearch = {
 
 export function parseSearchParamsWithFallback(
   raw: Record<string, unknown>,
-): TicketsSearch {
+): TicketsSearchParams {
   const parsed = TicketsSearchSchema.safeParse(raw);
   return parsed.success ? parsed.data : TICKETS_SEARCH_DEFAULTS;
 }
