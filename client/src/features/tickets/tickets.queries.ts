@@ -1,11 +1,16 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { z } from "zod";
 import { requestJson } from "@/lib/http.utils";
 import {
   TicketSchema,
+  type Priority,
   type Status,
   type Ticket,
-  type TicketsSearch,
+  type TicketsSearchParams,
 } from "./tickets.types";
 
 const TicketsResponseSchema = z.array(TicketSchema);
@@ -13,14 +18,15 @@ const TicketsResponseSchema = z.array(TicketSchema);
 export type TicketInput = {
   title: string;
   description?: string | null;
-  priority?: "low" | "medium" | "high";
+  priority?: Priority;
   assigned_user_id?: number | null;
 };
 
 export const ticketsKeys = {
   all: ["tickets"] as const,
   lists: () => [...ticketsKeys.all, "list"] as const,
-  list: (search: TicketsSearch) => [...ticketsKeys.lists(), search] as const,
+  list: (search: TicketsSearchParams) =>
+    [...ticketsKeys.lists(), search] as const,
 };
 
 export const ticketsEndpoints = {
@@ -31,7 +37,7 @@ export const ticketsEndpoints = {
   assign: (ticketId: number) => `/api/tickets/${ticketId}/assign`,
 };
 
-function buildListUrl(search: TicketsSearch): string {
+function buildListUrl(search: TicketsSearchParams): string {
   const url = new URL(ticketsEndpoints.list, window.location.origin);
   if (search.status) url.searchParams.set("status", search.status);
   if (search.priority) url.searchParams.set("priority", search.priority);
@@ -41,7 +47,10 @@ function buildListUrl(search: TicketsSearch): string {
   return url.toString();
 }
 
-async function fetchTickets(search: TicketsSearch, signal?: AbortSignal): Promise<Ticket[]> {
+async function fetchTickets(
+  search: TicketsSearchParams,
+  signal?: AbortSignal,
+): Promise<Ticket[]> {
   const data = await requestJson(buildListUrl(search), { signal });
   return TicketsResponseSchema.parse(data);
 }
@@ -55,7 +64,7 @@ async function mutateTicket(
   return TicketSchema.parse(data);
 }
 
-export function ticketsQueryOptions(search: TicketsSearch) {
+export function ticketsQueryOptions(search: TicketsSearchParams) {
   return queryOptions({
     queryKey: ticketsKeys.list(search),
     queryFn: ({ signal }) => fetchTickets(search, signal),
@@ -90,17 +99,6 @@ export function useChangeStatus(ticketId: number) {
   return useMutation({
     mutationFn: (status: Status) =>
       mutateTicket(ticketsEndpoints.status(ticketId), "PATCH", { status }),
-    onSuccess: invalidate,
-  });
-}
-
-export function useAssign(ticketId: number) {
-  const invalidate = useInvalidateTickets();
-  return useMutation({
-    mutationFn: (assigneeId: number) =>
-      mutateTicket(ticketsEndpoints.assign(ticketId), "PATCH", {
-        user_id: assigneeId,
-      }),
     onSuccess: invalidate,
   });
 }

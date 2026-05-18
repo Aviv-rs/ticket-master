@@ -8,7 +8,7 @@ Server side complete and committed. Client data layer (queries, mutations, util)
 
 ## Current Goal
 
-**Unit 8 — Client: `TicketsTable` + `StatusBadge` + `PriorityBadge`.**
+**Unit 11 — README finalization + end-to-end verification.**
 
 ## Build Order
 
@@ -38,6 +38,10 @@ Each unit is one verifiable PR-sized change. Do not start the next unit until th
 - **Unit 5 — Server: auto-reopen command + scheduler.** `app/Console/Commands/ReopenStaleHighPriorityTickets.php` (`tickets:reopen-stale`) delegates to `TicketService::reopenStaleHighPriority`, reports the count, returns `Command::SUCCESS`. Registered in `app/Console/Kernel.php` to run hourly. Manual run against a seeded stale ticket flipped `in_progress` → `open` as expected.
 - **Unit 6 — Server: feature tests.** `tests/Feature/TicketApiTest.php` (8 tests) covers create, filter (status + priority), close-while-unassigned (422), close-while-assigned (200), assign, sort-by-priority ordering, the auto-reopen artisan command, and invalid-priority validation. `phpunit.xml` runs tests against SQLite in-memory for speed (the production stack still uses SQL Server). Trade-off noted in the README. Fixed a subtle bug: `Ticket::create` only returns the columns you set, so the JSON response was missing `status`/`description` defaults — service now calls `->refresh()->load('assignee')` so the response shape is complete.
 - **Unit 6.5 — Seeders.** `database/factories/TicketFactory.php` with a `staleHighPriority()` state that backdates `updated_at` by 50 hours. `TicketSeeder` seeds 15 random tickets plus one deliberately stale high-priority titled "Stale fire — auto-reopen demo" so the auto-reopen command has a target on a fresh DB. Wired into `DatabaseSeeder`.
+- **Brand swap.** Replaced the BloxTax-inherited "crypt.io" wordmark + logo with a Ticket Master mark (folded-ticket SVG, two-tone teal on a rounded square) and the wordmark `Ticket<span text-primary>Master</span>`. Same `logo.svg` is wired as the favicon via `<link rel="icon">` in `index.html`.
+- **Unit 8 — Client: visual primitives + table.** `StatusBadge` (color-coded pill with leading dot — success/info/muted-foreground). `PriorityIndicator` (3-bar visual + label — warning/info/muted-foreground). `AssigneeCell` (shadcn `Avatar` with initials fallback + deterministic OKLCH hue per `user.id`, em-dash for null). `TicketsTable` (shadcn `Table` primitives, columns ID/Title/Status/Priority/Assignee/Updated, sortable Priority + Updated via internal `SortHeader` adapting BloxTax's `aria-sort` pattern, row click invokes `onRowClick`). `TicketsTableSkeleton` mirrors column widths. `TicketsEmptyState.tsx` exports `TicketsEmpty` / `TicketsFilterEmpty` / `TicketsError`. `src/lib/format.utils.ts` adds `formatShortDate` + `getInitials`. shadcn `avatar` + `dialog` primitives added via the CLI.
+- **Unit 9 — Client: filters + page integration.** `TicketFilters` — three shadcn selects (status / priority / assignee, assignee list via `useUsers`) plus a "Clear filters (N)" ghost button when any filter is active. Sentinel `"all"` value maps back to `undefined` so the search schema only ever stores real filter values. `TicketsPage` rewrite reads typed search via `useSearch({ from: "/" })`, writes via `useNavigate`. Sort toggles between asc/desc on the active field. Branches: pending → skeleton, error → error, success + empty + filters → filter-empty, success + empty + no filters → empty, success + rows → table.
+- **Unit 10 — Client: TicketDialog.** Single component handles create + edit, derived from whether `ticket` prop is non-null. Fields: title (`Input`), description (`Textarea`), priority + assignee + status (`Select`, status edit-only). Local `useState` per field — no react-hook-form for five fields. Submit dispatches `useCreateTicket` (create) or `useUpdateTicket` + `useChangeStatus` (edit) sequentially when both base fields and status changed. Inline `dialog-warn`-style alert when status is `closed` and `assignedUserId` is null; server still enforces the rule, the client just nudges early. Errors surface via `sonner` `toast.error(err.message)` extracted from `HttpError`.
 - **Unit 7 — Client: mutation hooks + users query.** New `src/lib/http.utils.ts` — `requestJson` centralizes fetch + JSON parsing + Laravel-style error message extraction; throws a typed `HttpError`. `features/tickets/tickets.queries.ts` exports `ticketsEndpoints` (object of API paths), `ticketsKeys` (factory: `all` / `lists()` / `list(search)`), the list `queryOptions`, and mutation hooks `useCreateTicket` / `useUpdateTicket` / `useChangeStatus` / `useAssign`. Each mutation hits the endpoint via `requestJson`, parses the response through `TicketSchema` (DTO → camelCase), and invalidates `ticketsKeys.all` on success. `features/users/users.queries.ts` mirrors the same shape with `usersEndpoints`, `usersKeys`, and a `useUsers` hook (5-min stale time — the assignee list barely changes). New client conventions captured in `code-standards.md` § Data Layer.
 
 ## In Progress
@@ -46,7 +50,7 @@ Each unit is one verifiable PR-sized change. Do not start the next unit until th
 
 ## Next Up
 
-- Unit 8 — Client: `TicketsTable` + `StatusBadge` + `PriorityBadge`.
+- Unit 11 — End-to-end verification + README finalization (Part B refactor write-up, complex-query callout, AWS deployment section).
 
 ## Open Questions / Deferred
 
