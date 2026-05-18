@@ -1,0 +1,32 @@
+# OS / editor
+.DS_Store
+.idea
+.vscode
+*.swp
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Server (Laravel)
+server/vendor
+server/node_modules
+server/public/hot
+server/public/storage
+server/storage/*.key
+server/storage/app/public/*
+server/storage/framework/cache/data/*
+server/storage/framework/sessions/*
+server/storage/framework/testing/*
+server/storage/framework/views/*
+server/storage/logs/*
+!server/storage/**/.gitignore
+server/bootstrap/cache/*
+!server/bootstrap/cache/.gitignore
+
+# Client (Vite)
+client/node_modules
+client/dist
+client/.vite
+client/*.log

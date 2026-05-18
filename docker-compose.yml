@@ -1,0 +1,43 @@
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "YourStrong!Passw0rd"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" -C
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: ./server
+    depends_on:
+      mssql:
+        condition: service_healthy
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: sqlsrv
+      DB_HOST: mssql
+      DB_PORT: 1433
+      DB_DATABASE: tickets
+      DB_USERNAME: sa
+      DB_PASSWORD: "YourStrong!Passw0rd"
+      DB_TRUST_SERVER_CERTIFICATE: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./server:/var/www/app
+    command: ["sh", "/var/www/app/docker-entrypoint.sh"]
+
+volumes:
+  mssql-data:
