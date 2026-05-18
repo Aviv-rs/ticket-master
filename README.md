@@ -24,9 +24,10 @@ A small ticket-management system: a Laravel API backed by SQL Server, a React SP
 
 ```sh
 docker compose up -d --build
-docker compose exec app php artisan key:generate
-docker compose exec app php artisan migrate --seed
+docker compose exec app php artisan db:seed
 ```
+
+The container's entrypoint copies `.env.example` to `.env` on first boot, generates an `APP_KEY` if missing, and runs migrations. Only the seed step is left for spinning up the database.
 
 The API listens on `http://localhost:8000`.
 
